@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Morse Telegraph</title>
+  <meta name="description" content="A two-player Morse code game: key on one device and it plays live on the other.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#6b3e1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Morse">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= LOBBY ================= -->
+  <section id="lobby">
+    <h1>Morse Telegraph</h1>
+    <p class="tagline muted"><span class="dots">·– ·–·· ·–·· ––– ·––</span><br>A live telegraph line between two devices</p>
+
+    <div id="lobbyMain" class="card stack">
+      <label class="small muted" for="nameInput">Your name</label>
+      <input id="nameInput" type="text" maxlength="16" placeholder="e.g. Ada" autocomplete="off">
+      <div class="row">
+        <button id="hostBtn">Host game</button>
+        <button id="joinBtn" class="ghost">Join game</button>
+      </div>
+      <div id="lobbyErr" class="err small"></div>
+    </div>
+
+    <div id="joinPanel" class="card stack hidden">
+      <div class="lead">Enter the code shown on the host's screen</div>
+      <input id="codeInput" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="····">
+      <div class="row">
+        <button id="joinCancel" class="ghost">Back</button>
+        <button id="joinGo">Connect</button>
+      </div>
+      <div id="joinMsg" class="err small"></div>
+    </div>
+
+    <div id="waitPanel" class="card stack hidden">
+      <div class="muted" style="text-align:center">Your game code</div>
+      <div id="waitCode" class="bigcode">····</div>
+      <div id="waitMsg" class="muted small" style="text-align:center">Registering…</div>
+      <button id="waitCancel" class="ghost">Cancel</button>
+    </div>
+
+    <p class="muted small" style="text-align:center">Both devices must be on the same Wi-Fi. They need the internet for a
+      moment to find each other. After that, Morse goes over your Wi-Fi.</p>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <div class="status"><span id="led" class="led"></span><span id="statusText">Not connected</span></div>
+      <button id="exitBtn" class="ghost iconbtn">Exit</button>
+      <button id="refBtn" class="ghost iconbtn" title="Morse reference">A·–</button>
+    </div>
+
+    <div id="banner" class="banner hidden">
+      <div id="bannerText">Disconnected</div>
+      <button id="reconnectBtn">Reconnect</button>
+      <button id="menuBtn" class="ghost">Main menu</button>
+    </div>
+
+    <div class="controls">
+      <div class="seg" id="modeSeg">
+        <button data-mode="free" class="active">Free play</button>
+        <button data-mode="challenge">Challenge</button>
+      </div>
+      <select id="diffSel" class="hidden" title="Difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <div class="wpm">
+        <span class="small muted">Speed</span>
+        <input id="wpmRange" type="range" min="5" max="25" step="1" value="12">
+        <b id="wpmLabel">12 WPM</b>
+      </div>
+      <label class="think"><span class="small muted">Time to think</span>
+        <select id="thinkSel">
+          <option value="0">None (real Morse)</option>
+          <option value="1">1 second</option>
+          <option value="2">2 seconds</option>
+          <option value="3" selected>3 seconds</option>
+          <option value="5">5 seconds</option>
+          <option value="8">8 seconds</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="scores" class="scores card hidden" style="padding:10px 14px">
+      <span class="me" id="scoreMe">You 0</span>
+      <span class="muted" id="roundLabel">Round 1</span>
+      <span class="them" id="scoreThem">Them 0</span>
+    </div>
+
+    <div id="challenge" class="card hidden"></div>
+
+    <div class="tapebox" id="rxBox">
+      <div class="tapehead"><b class="rx">▼ Received from <span id="themLegend">them</span></b><span id="rxText" class="decoded"></span></div>
+      <div id="rxTape" class="tape"></div>
+    </div>
+    <div class="tapebox" id="txBox">
+      <div class="tapehead"><b class="tx">▲ You sent</b><span id="txText" class="decoded"></span></div>
+      <div id="txTape" class="tape"></div>
+    </div>
+    <div class="tapetools" id="tapeTools">
+      <label><input type="checkbox" id="showDecode" checked> Show received letters</label>
+      <button id="clearTape" class="ghost">Clear tapes</button>
+    </div>
+
+    <details class="tree" id="treeBox" open>
+      <summary>Code tree <span class="small muted">· <span class="dah">dah ←</span> <span class="dit">→ dit</span></span><span id="treeNow"></span></summary>
+      <svg id="treeSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Morse code tree"></svg>
+    </details>
+
+    <div class="keyarea" id="keyArea">
+      <button id="sendBtn" class="hidden">Send message</button>
+      <div id="key" class="key" tabindex="-1" aria-label="Telegraph key: press and hold">
+        <div class="base"></div>
+        <div class="post l"></div><div class="post r"></div><div class="contact"></div>
+        <div class="lever"></div>
+        <div class="knob"></div>
+        <div class="hint" id="keyHint">Press &amp; hold · or hold the space bar</div>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="leaveDlg">
+    <p id="leaveText" class="leavetext"></p>
+    <div class="row">
+      <button id="stayBtn" class="ghost">Keep playing</button>
+      <button id="leaveBtn">Main menu</button>
+    </div>
+  </dialog>
+
+  <dialog id="refDlg">
+    <div class="row" style="align-items:center"><h1 style="font-size:22px">Morse reference</h1>
+      <button id="refClose" class="ghost iconbtn" style="flex:none">Close</button></div>
+    <div id="refGrid" class="refgrid"></div>
+    <p class="small muted">Take your time: a letter is finished when you stop for as long as <b>Time to think</b> says.
+      In real Morse, a dot is 1 unit and a dash is 3. Leave 1 unit between symbols, 3 between letters and 7 between words. One unit = 1200 ÷ WPM milliseconds. A press shorter than 2 units counts as a dot.</p>
+  </dialog>
+</div>
+
+<script src="vendor/peerjs/peerjs.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.DS_Store
+.venv/
+__pycache__/
+node_modules/
+
+# The original single-file version, kept on the Mac only
+Morse_Code.html
